@@ -1,33 +1,26 @@
-"""Front/back LED resolution on synthetic traces."""
+"""Front/back LED resolution on a synthetic trajectory."""
 
-import pytest
+import numpy as np
+
+from conftest import forward_path
+from sargolini_toolkit import data_io
 
 
-def test_flipped_leds_are_detected_and_corrected():
-    """CLAIM: for a synthetic 600 s, 50 Hz trajectory moving forwards (speed
-    10-40 cm/s, smooth heading), with LED 1 placed 3 cm BEHIND the body and
-    LED 2 3 cm in FRONT, `_resolve_led_order` returns flipped = True, and
-    `load_session` returns head direction equal to the true heading.
-
-    TOLERANCE: flipped exact; margin >= 0.9; circular error of the returned
-    head direction <= 2 deg (median over samples moving faster than 5 cm/s).
+def test_flipped_leds_are_detected_and_corrected(write_session):
+    """A rat moving forwards for 600 s, with LED 1 placed 3 cm behind the body
+    and LED 2 3 cm in front. The loader must report the LEDs as flipped and
+    return head direction equal to the true heading.
     """
-    pytest.skip("TODO")
+    t, x, y, heading = forward_path(600.0)
+    x1, y1 = x - 3 * np.cos(heading), y - 3 * np.sin(heading)      # behind
+    x2, y2 = x + 3 * np.cos(heading), y + 3 * np.sin(heading)      # in front
+    folder = write_session("R-S", t, x1, y1, x2, y2,
+                           {"t1c1": np.linspace(1, 599, 500)})
 
+    rec = data_io.load_session(data_io.inventory(folder)["r-s"], "r-s")
 
-def test_correct_led_order_is_left_alone():
-    """CLAIM: the same trajectory with LED 1 in front returns flipped = False
-    and the same head direction.
-
-    TOLERANCE: as above.
-    """
-    pytest.skip("TODO")
-
-
-def test_weak_evidence_is_reported_as_a_low_margin():
-    """CLAIM: when head direction is independent of movement direction
-    (heading drawn uniformly at random each sample), the margin is small.
-
-    TOLERANCE: margin <= 0.1.
-    """
-    pytest.skip("TODO")
+    assert rec.led_flipped is True
+    assert rec.led_margin >= 0.9
+    moving = np.isfinite(rec.speed) & (rec.speed > 5.0)
+    err = (rec.hd[moving] - np.degrees(heading[moving]) + 180.0) % 360.0 - 180.0
+    assert np.median(np.abs(err)) <= 2.0

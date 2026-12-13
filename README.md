@@ -120,17 +120,27 @@ Full run time: 365 s on the author's workstation.
 
 ### Ours vs Sargolini et al. 2006
 
-To be filled from the paper.
+The paper column is taken from the main text of the paper. Its Supporting
+Online Material (Table S1 and the full methods) was not available and was not
+checked. The "gridness > 0" count in the toolkit column comes from
+`results/tables/cell_classification.csv` of the run above.
 
 | quantity | Sargolini et al. 2006 | this toolkit | notes |
 |---|---|---|---|
-| cells analysed | | 626 | |
-| grid cells | | 183 | |
-| head-direction cells | | 326 | |
-| conjunctive cells | | 84 | |
-| gridness threshold | | 0.391 | |
-| head-direction threshold / test | | Watson U² > 1.3986 | |
-| shuffle procedure | | circular shift ≥ 20 s, 200 per cell, pooled 95th pct | |
+| rats | 17 | 15 | The public archive holds recordings from 15 rats. |
+| cells analysed | total not given in the main text (Table S1); 385 cells in layers III–VI | 626 | The toolkit does not split cells by layer. |
+| grid cells | 203 (gridness > 0, stable within and between trials) | 183 at the shuffled threshold; 301 at gridness > 0 | Different criteria. The paper's stability check is not implemented, so 301 is an upper bound under the paper's rule. |
+| head-direction cells | 273 of 385 in layers III–VI (71%); none in layer II | 326 of 459 cells with two LEDs (71.0%) | Same percentage, different denominators: the paper's excludes layer II, ours is every cell with head direction. |
+| conjunctive cells | 53, i.e. 26% of grid cells (66%, 90%, 28%, 0% in layers III, V, VI, II) | 84, i.e. 64% of the 131 grid cells with two LEDs | 53 is the conjunctive group of the speed analysis (150 grid + 53 = 203; 220 head-direction + 53 = 273). No layer split here, so only the total compares, and ours is higher. |
+| gridness threshold | 0 | 0.391 | The paper uses a fixed cut at 0; ours is the 95th percentile of a pooled shuffle. |
+| head-direction threshold / test | Watson U², spike vs whole-trial head direction, significant, and directional bias correlated across blocks of the trial; mean U² 18–25 by layer | Watson U² > 1.3986 | Thresholds do not compare: the paper's U² values (means 18–25) are on a different scale from ours, its significance level is in the supplement, and the block-stability test is not implemented. |
+| shuffle procedure | not described in the main text | circular shift ≥ 20 s, 200 per cell, pooled 95th pct | Cannot be compared without the supplement. |
+| speed modulation | positive rate–speed slope (P < 0.001) in 141/150 grid, 153/220 head-direction, 45/53 conjunctive cells | 212 of 626 speed-modulated | Not comparable: the paper regresses rate on speed over all tracker positions; ours is a binned Pearson r tested against a shuffled null. |
+| grid spacing | densest ~35–40 cm near the postrhinal border, growing 1.5–2× ventrally | median 60 cm, range 35–120 cm | The smallest spacings agree. Ours has no dorsoventral positions, so the gradient cannot be checked. |
+
+In short: the head-direction proportion agrees. Grid and conjunctive counts
+differ, and the differences follow from the classification rules, which are
+not the paper's. Neither count reproduces the paper's number.
 
 ## How to run
 
@@ -156,12 +166,13 @@ pytest
 
 ## Validation and limitations
 
-- **No automated tests yet.** `tests/` holds stubs that state their claim and
-  tolerance and are currently skipped:
-  - the loader on synthetic fixtures of both file families;
-  - LED-order resolution on synthetic traces;
-  - shuffle reproducibility and offset bounds.
-- **The comparison with the paper is not done yet.** The table above is empty.
+- **Three automated tests**, on synthetic data (`pytest`): the loader pairs
+  a session's cell files with its position file; swapped LEDs are detected
+  and head direction is corrected; shuffle offsets stay at least 20 s from
+  the identity. The scores themselves are not unit-tested.
+- **The comparison with the paper uses the main text only.** The Supporting
+  Online Material was not checked, and the classification rules differ from
+  the paper's (see the table above).
 - **One seed, one run.** The pooled thresholds depend on the shuffle draw;
   how much has not been measured.
 - **The speed score is a whole-session Pearson correlation** of binned rate
